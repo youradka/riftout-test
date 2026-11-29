@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='deckystyles.css') }}">
+    <title>Riftout - Admin Správa Legiend</title>
+</head>
+<body>
+    <header>
+        <a href="/homepage"><h1>Riftout</h1></a>
+        
+        <nav id="nav-list">
+            <ul>
+                <li class="nav-ul"><a class="nav-text" href="/play.page">Hrať</a></li>
+                <li class="nav-ul"><a class="nav-text" href="/kartygal">Karty</a></li>
+                <li class="nav-ul"><a class="nav-text" href="/decky">Decky</a></li> 
+                <li class="nav-ul"><a class="nav-text" href="/forum">Fórum</a></li>
+                {% if logged_in and user_typ == 'admin' %}
+                <li class="nav-ul"><a class="nav-text role-link" href="{{ url_for('admin_panel') }}">Admin Panel</a></li>
+            {% elif logged_in and user_typ == 'editor' %}
+                <li class="nav-ul"><a class="nav-text role-link" href="{{ url_for('editor_panel') }}">Editor Panel</a></li>
+            {% endif %}
+            </ul>
+        </nav>
+       <div class="header-user-action">
+    {% if logged_in %}
+        <span class="header-username">{{ session.get('username') }}</span>
+        <a href="{{ url_for('editor') }}" class="profile-link" title="Profil">
+            {% if profile_pic %}
+                <img src="data:image/jpeg;base64,{{ profile_pic }}" alt="Profilová fotka" class="user-avatar">
+            {% else %}
+                <div class="user-avatar-placeholder">👤</div>
+            {% endif %}
+        </a>
+    {% else %}
+        <a href="{{ url_for('login') }}" class="add-user-btn" title="Prihlásiť sa / Pridať účet">+</a>
+    {% endif %}
+</div>
+    </header>
+
+    <main class="decks-page-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-msg {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <section class="create-deck-panel">
+            <div class="panel-header">
+                <h2>⚙ Admin: Pridať novú Legendu (BLOB obrázok)</h2>
+                <a href="{{ url_for('decky') }}" class="back-link">← Späť na Decky</a>
+            </div>
+
+            <form action="{{ url_for('admin_legends') }}" method="POST" enctype="multipart/form-data" class="admin-legend-form">
+                <input type="text" name="meno" placeholder="Meno legendy (napr. Vex, Cheerless)" required maxlength="45">
+                <input type="text" name="set" placeholder="Set (napr. OGN)" required maxlength="3">
+                <input type="text" name="farba1" placeholder="Farba / Doména 1 (napr. Chaos)" required maxlength="45">
+                <input type="text" name="farba2" placeholder="Farba / Doména 2 (napr. Mind)" maxlength="45">
+                <label class="file-upload-label">
+                    Obrázok legendy:
+                    <input type="file" name="obrazok" accept="image/*" required>
+                </label>
+                <button type="submit" class="btn-purple">+ Uložiť Legendu do DB</button>
+            </form>
+        </section>
+
+        <section class="decks-grid">
+            {% for leg in legends %}
+                <div class="deck-card">
+                    <div class="deck-card-top">
+                        <div class="legend-thumb-wrapper">
+                            {% if leg.obrazok_b64 %}
+                                <img src="data:image/jpeg;base64,{{ leg.obrazok_b64 }}" alt="{{ leg.meno }}" class="legend-thumb">
+                            {% else %}
+                                <img src="{{ url_for('static', filename='obrazky/vex.jpg') }}" alt="{{ leg.meno }}" class="legend-thumb">
+                            {% endif %}
+                        </div>
+                        <div class="deck-main-info">
+                            <h3 class="deck-title">{{ leg.meno }}</h3>
+                            <p class="deck-legend-name">ID: #{{ leg.idlegends }} • Set: {{ leg.set }}</p>
+                            <div class="deck-badges">
+                                {% if leg.farba1 %}
+                                    <span class="domain-pill">{{ leg.farba1 }}</span>
+                                {% endif %}
+                                {% if leg.farba2 %}
+                                    <span class="domain-pill">{{ leg.farba2 }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="deck-card-footer">
+                        <span>Uložené ako MEDIUMBLOB</span>
+                        <form action="{{ url_for('delete_legend', idlegends=leg.idlegends) }}" method="POST">
+                            <button type="submit" class="btn-danger">🗑 Vymazať</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <p class="empty-decks">V databáze zatiaľ nie sú žiadne legendy. Nahraj prvú legendu cez formulár vyššie!</p>
+            {% endfor %}
+        </section>
+    </main>
+
+    <footer>Andrea Kmeťová</footer>
+</body>
+</html>

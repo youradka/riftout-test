@@ -15,87 +15,108 @@ a {
   color: white;
 }
 
-h1
-{
-    position: fixed ;
-    left: 30px;
-    top: 0px;
+header {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: 100%;
+    min-height: 60px; /* Namiesto pevnej výšky sa na mobile dokáže prispôsobiť */
+    background-color: #333333;
+    padding: 8px 24px;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
 }
-header
-{
-position: sticky;
-background-color:#333333;
-top: 0;
-height: 10px;
-padding: 10px 0;
-z-index: 999
+
+/* Ak na home.html používaš position: fixed na header, min-height: 60px zachová rovnakú výšku na PC */
+header h1 {
+    position: static; /* Zruší prekrývanie s menu */
+    margin: 0;
+    font-size: 1.5rem;
+    color: #ffffff;
+    white-space: nowrap;
 }
-#nav-list
-{
-    background-color: #333333 ;
+
+#nav-list {
+    background-color: transparent;
     display: flex;
     justify-content: center;
-    flex-wrap: wrap ;
+    flex: 1;
 }
-.nav-ul
-{
-    position: relative;
-    display: inline;
-    top: -6px ;
-    margin-right: 200px;
+
+#nav-list ul {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(16px, 10vw, 200px); /* Plynulo zmenšuje medzery medzi odkazmi podľa šírky okna */
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
-.nav-text:hover
-{
+
+.nav-ul {
+    position: static; /* Odstráni top: -6px a margin-right: 200px */
+    display: inline-block;
+    margin: 0;
+}
+
+.nav-text {
+    color: #ffffff;
+    font-size: 1rem;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+}
+
+.nav-text:hover {
     color: rgb(178, 90, 250);
-}
-.nav-text
-{
-    color: #fff;
-}
-
-
-footer
-{
-    position: sticky;
-    margin-top: 820px;
-    padding: 2px;
-    text-align: center;
-     background-color: #333333;
 }
 
 .header-user-action {
-    position: absolute;
-    right: 30px;
-    top: 50%; 
-    transform: translateY(-50%);
-    z-index: 1000;
-    margin-top: 20px;
+    position: static;
+    transform: none;
+    display: flex;
+    align-items: center;
+    gap: 10px; /* Space between the username and the profile picture */
+    flex-shrink: 0;
+}
+
+.header-username {
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: bold;
+    white-space: nowrap;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis; /* Prevents super long names from pushing the menu */
 }
 
 .add-user-btn {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 45px; 
-    height: 45px;
+    width: 42px; 
+    height: 42px;
     border-radius: 50%;
     background-color: rgb(178, 90, 250); 
     color: #ffffff;
-    font-size: 32px;
+    font-size: 28px;
     font-weight: bold;
     line-height: 1;
     transition: background-color 0.2s ease, transform 0.15s ease;
 }
 
 .add-user-btn:hover {
-    background-color: rgb(81, 26, 105);
+    background-color: rgb(60, 62, 192);
     transform: scale(1.05);
 }
 
 .profile-link {
     display: block;
-    width: 45px;
-    height: 45px;
+    width: 42px;
+    height: 42px;
     border-radius: 50%;
     overflow: hidden;
     border: 2px solid rgb(178, 90, 250);
@@ -104,7 +125,7 @@ footer
 }
 
 .profile-link:hover {
-    border-color: rgb(81, 26, 105);
+    border-color: rgb(60, 62, 192);
     transform: scale(1.05);
 }
 
@@ -122,8 +143,61 @@ footer
     align-items: center;
     justify-content: center;
     background-color: #f0f0f0;
-    color: #333;
+    color: #333333;
     font-size: 14px;
+}
+
+/* --- PRISPÔSOBENIE PRE TABLETY A MOBILY --- */
+@media (max-width: 768px) {
+    header {
+        flex-wrap: wrap;
+        padding: 10px 16px;
+        gap: 10px;
+    }
+
+    /* Logo Riftout vľavo hore, profilová ikona vpravo hore */
+    header > a {
+        order: 1;
+    }
+
+    .header-user-action {
+        order: 2;
+    }
+
+    /* Navigačné odkazy sa presunú na druhý riadok pod logo a roztiahnu na celú šírku */
+    #nav-list {
+        order: 3;
+        width: 100%;
+        flex-basis: 100%;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+        padding-top: 8px;
+    }
+
+    #nav-list ul {
+        justify-content: space-around;
+        width: 100%;
+        gap: 12px;
+    }
+
+    .nav-text {
+        font-size: 0.95rem;
+    }
+
+    .add-user-btn,
+    .profile-link {
+        width: 36px;
+        height: 36px;
+        font-size: 24px;
+    }
+}
+
+footer
+{
+    position: sticky;
+    margin-top: 820px;
+    padding: 2px;
+    text-align: center;
+     background-color: #333333;
 }
 
 /* --- GALÉRIA KARIET --- */

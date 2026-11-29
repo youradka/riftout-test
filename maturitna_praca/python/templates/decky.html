@@ -1,47 +1,159 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="sk">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{ url_for('static', filename='deckystyles.css') }}">
-    <title>Riftout</title>
+    <title>Riftout - Decky</title>
 </head>
 <body>
     <header>
-        <a href="/homepage"><h1 style="font-size:150%">Riftout</h1></a>
+        <a href="/homepage"><h1>Riftout</h1></a>
         
         <nav id="nav-list">
             <ul>
-            <li class="nav-ul"><a class=" nav-text" href="/play.page">Hrať</a></li>
-            <li class="nav-ul"><a class=" nav-text" href="/kartygal">Karty</a></li>
-            <li class="nav-ul"><a class=" nav-text" href="/decky">Decky</a></li> 
-            <li class="nav-ul"><a class=" nav-text" href="/forum">Fórum</a></li>
+                <li class="nav-ul"><a class="nav-text" href="/play.page">Hrať</a></li>
+                <li class="nav-ul"><a class="nav-text" href="/kartygal">Karty</a></li>
+                <li class="nav-ul"><a class="nav-text" href="/decky">Decky</a></li> 
+                <li class="nav-ul"><a class="nav-text" href="/forum">Fórum</a></li>
+                {% if logged_in and user_typ == 'admin' %}
+                <li class="nav-ul"><a class="nav-text role-link" href="{{ url_for('admin_panel') }}">Admin Panel</a></li>
+            {% elif logged_in and user_typ == 'editor' %}
+                <li class="nav-ul"><a class="nav-text role-link" href="{{ url_for('editor_panel') }}">Editor Panel</a></li>
+            {% endif %}
             </ul>
         </nav>
-        <div class="header-user-action">
-            {% if logged_in %}
-                <a href="{{ url_for('editor') }}" class="profile-link" title="Profil">
-                    {% if profile_pic %}
-                        <img src="data:image/jpeg;base64,{{ profile_pic }}" alt="Profilová fotka" class="user-avatar">
-                    {% else %}
-                        <div class="user-avatar-placeholder">👤</div>
-                    {% endif %}
-                </a>
+       <div class="header-user-action">
+    {% if logged_in %}
+        <span class="header-username">{{ session.get('username') }}</span>
+        <a href="{{ url_for('editor') }}" class="profile-link" title="Profil">
+            {% if profile_pic %}
+                <img src="data:image/jpeg;base64,{{ profile_pic }}" alt="Profilová fotka" class="user-avatar">
             {% else %}
-                <a href="{{ url_for('login') }}" class="add-user-btn" title="Prihlásiť sa / Pridať účet">+</a>
+                <div class="user-avatar-placeholder">👤</div>
             {% endif %}
-        </div>
+        </a>
+    {% else %}
+        <a href="{{ url_for('login') }}" class="add-user-btn" title="Prihlásiť sa / Pridať účet">+</a>
+    {% endif %}
+</div>
     </header>
 
-    <main>
-        <section>
-            <img src="{{ url_for('static', filename='/obrazky/vex.jpg') }}">
-            <ul>
-                <li><h1>nazov decku</h1></li>
-                <li><a>datetime</a></li>
-                
-            </ul>
-            <a></a>
+    <main class="decks-page-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-msg {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Panel pre vytvorenie nového decku -->
+        <section class="create-deck-panel">
+            <div class="panel-header">
+                <h2>Komunitné Decky</h2>
+                <div class="header-buttons">
+                    {% if session.get('username') == 'admin' %}
+                        <a href="{{ url_for('admin_legends') }}" class="btn-purple">⚙ Admin: Spravovať Legendy</a>
+                    {% endif %}
+                    {% if not logged_in %}
+                        <a href="{{ url_for('login') }}" class="btn-purple">+ Prihlás sa pre tvorbu decku</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if logged_in %}
+                <form action="{{ url_for('vytvor_deck') }}" method="POST" class="create-deck-form">
+                    <input type="text" name="nazov" placeholder="Zadaj názov decku (napr. Vex Control)..." required maxlength="80">
+                    <select name="idlegends" required>
+                        <option value="" disabled selected>-- Vyber si Legendu --</option>
+                        {% for leg in legends %}
+                            <option value="{{ leg.idlegends }}">{{ leg.meno }} ({{ leg.farba1 }} / {{ leg.farba2 }})</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn-purple">+ Vytvoriť Deck a naklikať karty</button>
+                </form>
+            {% endif %}
+        </section>
+
+        <!-- Filtrovanie podľa Legendy a zoradenia -->
+        <section class="filter-bar">
+            <div class="legend-filter-pills">
+                <a href="{{ url_for('decky', sort=sort_by) }}" class="legend-pill {% if not selected_legend %}active{% endif %}">
+                    Všetky Legendy
+                </a>
+                {% for leg in legends %}
+                    <a href="{{ url_for('decky', legend=leg.idlegends, sort=sort_by) }}"
+                       class="legend-pill {% if selected_legend == leg.idlegends %}active{% endif %}">
+                        {% if leg.obrazok_b64 %}
+                            <img src="data:image/jpeg;base64,{{ leg.obrazok_b64 }}" alt="{{ leg.meno }}" class="legend-pill-img">
+                        {% endif %}
+                        <span>{{ leg.meno }}</span>
+                    </a>
+                {% endfor %}
+            </div>
+
+            <div class="sort-controls">
+                <a href="{{ url_for('decky', legend=selected_legend, sort='newest') }}"
+                   class="sort-btn {% if sort_by != 'top' %}active{% endif %}">Najnovšie</a>
+                <a href="{{ url_for('decky', legend=selected_legend, sort='top') }}"
+                   class="sort-btn {% if sort_by == 'top' %}active{% endif %}">Najlepšie (Top)</a>
+            </div>
+        </section>
+
+        <!-- Mriežka deckov v štýle Piltover Archive -->
+        <section class="decks-grid">
+            {% for d in decks %}
+                <div class="deck-card">
+                    <a href="{{ url_for('deck_detail', iddeck=d.iddeck) }}" class="deck-card-top">
+                        <div class="legend-thumb-wrapper">
+                            {% if d.legend_b64 %}
+                                <img src="data:image/jpeg;base64,{{ d.legend_b64 }}" alt="{{ d.legenda_meno }}" class="legend-thumb">
+                            {% else %}
+                                <img src="{{ url_for('static', filename='obrazky/vex.jpg') }}" alt="{{ d.legenda_meno }}" class="legend-thumb">
+                            {% endif %}
+                        </div>
+                        <div class="deck-main-info">
+                            <h3 class="deck-title">{{ d.nazov }}</h3>
+                            <p class="deck-legend-name">{{ d.legenda_meno }}</p>
+                            <div class="deck-badges">
+                                {% if d.farba1 %}
+                                    <span class="domain-pill">{{ d.farba1 }}</span>
+                                {% endif %}
+                                {% if d.farba2 %}
+                                    <span class="domain-pill">{{ d.farba2 }}</span>
+                                {% endif %}
+                                <span class="card-count-pill">{{ d.pocet_kariet }} kariet</span>
+                            </div>
+                        </div>
+                    </a>
+
+                    <div class="deck-card-footer">
+                        <div class="deck-author">
+                            {% if d.autor_pic %}
+                                <img src="data:image/jpeg;base64,{{ d.autor_pic }}" alt="{{ d.autor }}" class="author-mini-avatar">
+                            {% else %}
+                                <span class="author-mini-placeholder">👤</span>
+                            {% endif %}
+                            <span class="author-name">{{ d.autor }}</span>
+                            <span class="deck-time">• {{ d.kedy }}</span>
+                        </div>
+
+                        <!-- Upvote / Downvote tlačidlá prepojené s hlasovania_za_deck -->
+                        <div class="deck-votes">
+                            <form action="{{ url_for('hlasuj_deck', iddeck=d.iddeck, akcia='up') }}" method="POST" class="vote-form">
+                                <button type="submit" class="vote-btn up {% if d.user_vote == 1 %}voted{% endif %}" title="Upvote">▲</button>
+                            </form>
+                            <span class="vote-score">{{ d.dlikes }}</span>
+                            <form action="{{ url_for('hlasuj_deck', iddeck=d.iddeck, akcia='down') }}" method="POST" class="vote-form">
+                                <button type="submit" class="vote-btn down {% if d.user_vote == -1 %}voted{% endif %}" title="Downvote">▼</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <p class="empty-decks">Pre tento výber zatiaľ neboli nájdené žiadne decky.</p>
+            {% endfor %}
         </section>
     </main>    
 

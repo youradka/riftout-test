@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{ url_for('static', filename='deckystyles.css') }}">
+    <title>Riftout - {{ deck.nazov }}</title>
+</head>
+<body>
+    <header>
+        <a href="/homepage"><h1 style="font-size:150%">Riftout</h1></a>
+        <nav id="nav-list">
+            <ul>
+                <li class="nav-ul"><a class="nav-text" href="/play.page">Hrať</a></li>
+                <li class="nav-ul"><a class="nav-text" href="/kartygal">Karty</a></li>
+                <li class="nav-ul"><a class="nav-text" href="/decky">Decky</a></li> 
+                <li class="nav-ul"><a class="nav-text" href="/forum">Fórum</a></li>
+            </ul>
+        </nav>
+        <div class="header-user-action">
+            {% if logged_in %}
+                <a href="{{ url_for('editor') }}" class="profile-link" title="Profil">
+                    {% if profile_pic %}
+                        <img src="data:image/jpeg;base64,{{ profile_pic }}" alt="Profilová fotka" class="user-avatar">
+                    {% else %}
+                        <div class="user-avatar-placeholder">👤</div>
+                    {% endif %}
+                </a>
+            {% else %}
+                <a href="{{ url_for('login') }}" class="add-user-btn" title="Prihlásiť sa / Pridať účet">+</a>
+            {% endif %}
+        </div>
+    </header>
+
+    <main class="decks-page-container">
+        <div class="builder-header-card">
+            {% if deck.legend_b64 %}
+                <img src="data:image/jpeg;base64,{{ deck.legend_b64 }}" alt="{{ deck.legenda_meno }}" class="builder-legend-img">
+            {% else %}
+                <img src="{{ url_for('static', filename='obrazky/vex.jpg') }}" alt="{{ deck.legenda_meno }}" class="builder-legend-img">
+            {% endif %}
+            <div class="builder-meta">
+                <a href="{{ url_for('decky') }}" class="back-link">← Späť na všetky decky</a>
+                <h2>{{ deck.nazov }}</h2>
+                <p class="deck-legend-name">Legenda: <strong>{{ deck.legenda_meno }}</strong> ({{ deck.farba1 }} / {{ deck.farba2 }})</p>
+                <div class="deck-author">
+                    {% if deck.autor_pic %}
+                        <img src="data:image/jpeg;base64,{{ deck.autor_pic }}" class="author-mini-avatar">
+                    {% else %}
+                        <span class="author-mini-placeholder">👤</span>
+                    {% endif %}
+                    <span>Vytvoril/a <strong>{{ deck.autor }}</strong> • {{ deck.kedy }}</span>
+                </div>
+            </div>
+            <div class="builder-actions">
+                <div class="total-counter">Kariet v decku: <strong>{{ total_cards }}</strong></div>
+                <div class="deck-votes">
+                    <form action="{{ url_for('hlasuj_deck', iddeck=deck.iddeck, akcia='up') }}" method="POST" class="vote-form">
+                        <button type="submit" class="vote-btn up">▲</button>
+                    </form>
+                    <span class="vote-score">{{ deck.dlikes }}</span>
+                    <form action="{{ url_for('hlasuj_deck', iddeck=deck.iddeck, akcia='down') }}" method="POST" class="vote-form">
+                        <button type="submit" class="vote-btn down">▼</button>
+                    </form>
+                </div>
+                {% if is_owner %}
+                    <form action="{{ url_for('vymaz_deck', iddeck=deck.iddeck) }}" method="POST">
+                        <button type="submit" class="btn-danger">🗑 Zmazať celý deck</button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="builder-layout {% if not is_owner %}viewer-only{% endif %}">
+            <!-- ĽAVÝ STĹPEC: Zoznam kariet v decku -->
+            <section class="current-deck-column">
+                <h3>Karty v tomto decku ({{ total_cards }})</h3>
+                <div class="deck-cards-list">
+                    {% for c in deck_cards %}
+                        <div class="deck-card-row">
+                            <img src="{{ c.imageUrl }}" alt="{{ c.name }}" class="mini-card-preview">
+                            <div class="deck-card-row-info">
+                                <strong>{{ c.pocet }}x {{ c.name }}</strong>
+                                <span>{{ c.code }}</span>
+                            </div>
+                            {% if is_owner %}
+                                <form action="{{ url_for('remove_card_from_deck', iddeck=deck.iddeck, entry_id=c.id) }}" method="POST">
+                                    <button type="submit" class="btn-remove-card" title="Odobrať 1 kópiu">−</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <p class="empty-decks">Tento deck zatiaľ neobsahuje žiadne karty.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- PRAVÝ STĹPEC: Vyhľadávanie a pridávanie kariet z OpenRift API (iba pre autora decku) -->
+            {% if is_owner %}
+            <section class="card-picker-column">
+                <h3>Pridať karty do decku (klikni na kartu)</h3>
+                <div class="picker-search-bar">
+                    <input type="text" id="pickerSearch" placeholder="Hľadaj kartu podľa mena alebo domény (napr. Vex, Fury, Mind)...">
+                    <button type="button" class="btn-purple" onclick="searchPickerCards()">Hľadať</button>
+                </div>
+                <div id="pickerStatus" class="picker-status"></div>
+                <div id="pickerGrid" class="picker-card-grid"></div>
+            </section>
+            {% endif %}
+        </div>
+    </main>
+
+    <footer>Andrea Kmeťová</footer>
+
+    {% if is_owner %}
+    <script>
+        const DECK_ID = {{ deck.iddeck }};
+
+        async function searchPickerCards() {
+            const q = document.getElementById("pickerSearch").value.trim();
+            const grid = document.getElementById("pickerGrid");
+            grid.innerHTML = "<p>Načítavam karty...</p>";
+
+            try {
+                const resp = await fetch(`/api/karty?q=${encodeURIComponent(q)}`);
+                const data = await resp.json();
+                const cards = (data.cards || []).slice(0, 60);
+
+                if (cards.length === 0) {
+                    grid.innerHTML = "<p>Žiadne karty sa nenašli.</p>";
+                    return;
+                }
+
+                grid.innerHTML = "";
+                cards.forEach(card => {
+                    const div = document.createElement("div");
+                    div.className = "picker-card-item";
+                    div.innerHTML = `
+                        <img src="${card.imageUrl}" alt="${card.name}" loading="lazy">
+                        <div class="picker-card-name">${card.name}</div>
+                        <button type="button" class="btn-add-overlay">+ Pridať do decku</button>
+                    `;
+                    div.onclick = () => addCardToDeck(card);
+                    grid.appendChild(div);
+                });
+            } catch (err) {
+                grid.innerHTML = "<p>Chyba pri načítaní kariet.</p>";
+            }
+        }
+
+        async function addCardToDeck(card) {
+            const statusEl = document.getElementById("pickerStatus");
+            try {
+                const resp = await fetch(`/api/deck/${DECK_ID}/add_card`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(card)
+                });
+                const res = await resp.json();
+                if (!resp.ok) {
+                    statusEl.textContent = res.error || "Chyba pri pridávaní karty.";
+                    statusEl.style.color = "#ff6b6b";
+                } else {
+                    window.location.reload();
+                }
+            } catch (e) {
+                statusEl.textContent = "Nepodarilo sa pridať kartu.";
+            }
+        }
+
+        document.getElementById("pickerSearch").addEventListener("input", searchPickerCards);
+        searchPickerCards();
+    </script>
+    {% endif %}
+</body>
+</html>

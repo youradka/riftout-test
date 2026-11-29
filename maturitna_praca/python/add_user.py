@@ -47,35 +47,50 @@ def index():
 def signup():
     return render_template("signup.html")
 
-
-@app.route('/decky')
-def decky():
-    return render_template("decky.html")
-
-
 # registrácia a prihlásenie page logika
 
 @app.route('/add_user', methods=["GET", "POST"])
 def add_user():
     if request.method == "POST":
-        username = request.form.get("username")
-        email = request.form.get("email")
-        password = request.form.get("password")
+        username = request.form.get("username", "").strip()
+        displayname = request.form.get("displayname", "").strip()
+        email = request.form.get("email", "").strip()
+        password = request.form.get("password", "")
+        password_confirm = request.form.get("password_confirm", "")
+        kodik = request.form.get("kodik", "").strip()
+
+        if not displayname:
+            displayname = username
+
+        if password != password_confirm:
+            flash("Heslá sa nezhodujú!", "error")
+            return redirect(url_for('signup'))
+
+        if kodik == "000000":
+            typ = "admin"
+        elif kodik == "111111":
+            typ = "editor"
+        else:
+            typ = "uzivatel"
+
         with open("static/obrazky/default.jpg", "rb") as f:
             default_data = f.read()
 
         cursor = get_db().cursor(buffered=True)
         try:
-            sql = "INSERT INTO users (username, heslo, email, picture) VALUES (%s, %s, %s, %s)"
-            values = (username, password, email, default_data)
+            sql = """
+                INSERT INTO users (username, displayname, heslo, email, picture, typ, upozornenia)
+                VALUES (%s, %s, %s, %s, %s, %s, 0)
+            """
+            values = (username, displayname, password, email, default_data, typ)
             cursor.execute(sql, values)
             get_db().commit()
 
-            flash("Registrácia prebehla úspešne!", "success")
+            flash(f"Registrácia prebehla úspešne! Typ účtu: {typ}", "success")
             return redirect(url_for('forum'))
 
         except mysql.connector.IntegrityError:
-            flash("Používateľ už existuje!", "error")
+            flash("Používateľ s týmto menom alebo emailom už existuje!", "error")
             return redirect(url_for('signup'))
         finally:
             cursor.close()
@@ -108,37 +123,41 @@ def login():
     # Ak používateľ len otvorí stránku (metóda GET), zobrazí sa mu prihlasovací formulár
     return render_template("login.html")
 
-
 @app.route('/logout', methods=["GET", "POST"])
 def logout():
     session.pop('username', None)
     flash("Úspešne si sa odhlásila.", "success")
     return redirect(url_for('forum'))
 
-
 @app.context_processor
 def inject_user():
     profile_pic = None
     logged_in = False
+    user_typ = None
+    display_name = None
 
     if "username" in session:
         logged_in = True
-        sql = "SELECT picture FROM users WHERE username=%s"
+        sql = "SELECT picture, typ, displayname FROM users WHERE username=%s"
         cursor = get_db().cursor(buffered=True)
         cursor.execute(sql, (session["username"],))
         user_data = cursor.fetchone()
         cursor.close()
 
-        if user_data and user_data[0]:
-            profile_pic = base64.b64encode(user_data[0]).decode("utf-8")
+        if user_data:
+            if user_data[0]:
+                profile_pic = base64.b64encode(user_data[0]).decode("utf-8")
+            user_typ = str(user_data[1]).strip().lower() if user_data[1] else "uzivatel"
+            display_name = user_data[2] if user_data[2] else session["username"]
 
     return dict(
         logged_in=logged_in,
-        profile_pic=profile_pic
+        profile_pic=profile_pic,
+        user_typ=user_typ,
+        display_name=display_name
     )
 
-
-# --- ÚPRAVA PROFILU ---
+# tento je editor na  profil nie ten panel
 
 @app.route('/editor')
 def editor():
@@ -271,7 +290,6 @@ def vymaz_prispevok(idposty):
     cursor.execute("SELECT users_username FROM posty WHERE idposty = %s", (idposty,))
     post = cursor.fetchone()
 
-    # Ak príspevok existuje a prihlásený používateľ je jeho autorom
     if post and (post[0] == aktualny_pouzivatel or aktualny_pouzivatel == "admin"):
         # NAJPRV vymažeme všetky komentáre, ktoré patria k tomuto príspevku
         cursor.execute("DELETE FROM komenty WHERE posty_idposty = %s", (idposty,))
@@ -393,7 +411,7 @@ def vymaz_komentar(idkomenty):
     cursor.close()
     return redirect(url_for('forum'))
 
-
+# API T.T
 KATALOG_CACHE = None
 
 
@@ -421,7 +439,6 @@ def api_karty():
             with urllib.request.urlopen(req, timeout=20, context=ctx) as response:
                 raw_data = json.loads(response.read().decode('utf-8'))
 
-            # 1. Zozbierame všetky unikátne karty (game objects) a všetky tlače (printings)
             all_cards = []
             all_printings = []
 
@@ -701,6 +718,347 @@ def delete_lobby(idlobby):
     cursor.close()
     return redirect(url_for('playpage'))
 
+#Najväčšie peklo aka decky T.T
+
+# Pomocná funkcia na výpočet "how long ago" z vytvorenie DATETIME
+
+def time_ago(dt):
+    if not dt:
+        return "nedávno"
+    if isinstance(dt, str):
+        try:
+            dt = datetime.strptime(dt, '%Y-%m-%d %H:%M:%S')
+        except ValueError:
+            return dt
+    diff = datetime.now() - dt
+    seconds = int(diff.total_seconds())
+    if seconds < 60:
+        return "práve teraz"
+    elif seconds < 3600:
+        return f"pred {seconds // 60} min."
+    elif seconds < 86400:
+        return f"pred {seconds // 3600} hod."
+    else:
+        return f"pred {seconds // 86400} dňami"
+
+def blob_to_base64(blob_data):
+    if blob_data:
+        return base64.b64encode(blob_data).decode("utf-8")
+    return None    
+
+@app.route('/admin/legends', methods=["GET", "POST"])
+def admin_legends():
+    # Kontrola, či je prihlásený používateľ admin
+    if session.get("username") != "admin":
+        flash("Prístup zamietnutý! Legendy môže pridávať iba admin.", "error")
+        return redirect(url_for('decky'))
+
+    cursor = get_db().cursor(buffered=True)
+
+    if request.method == "POST":
+        meno = request.form.get("meno", "").strip()
+        set_code = request.form.get("set", "").strip().upper()[:3]
+        farba1 = request.form.get("farba1", "").strip()
+        farba2 = request.form.get("farba2", "").strip()
+        file = request.files.get("obrazok")
+
+        if not meno or not file or file.filename == '':
+            flash("Musíš zadať meno legendy a vybrať obrázok!", "error")
+        else:
+            obrazok_blob = file.read()
+            sql_insert = """
+                INSERT INTO legends (meno, `set`, farba1, farba2, obrazok)
+                VALUES (%s, %s, %s, %s, %s)
+            """
+            cursor.execute(sql_insert, (meno, set_code, farba1, farba2, obrazok_blob))
+            get_db().commit()
+            flash(f"Legenda '{meno}' bola úspešne uložená do databázy ako BLOB!", "success")
+            cursor.close()
+            return redirect(url_for('admin_legends'))
+
+    # Načítame existujúce legendy pre prehľad v admin paneli
+    cursor.execute("SELECT idlegends, meno, `set`, farba1, farba2, obrazok FROM legends ORDER BY idlegends DESC")
+    rows = cursor.fetchall()
+    cursor.close()
+
+    legends_list = []
+    for r in rows:
+        legends_list.append({
+            'idlegends': r[0],
+            'meno': r[1],
+            'set': r[2] or '',
+            'farba1': r[3] or '',
+            'farba2': r[4] or '',
+            'obrazok_b64': blob_to_base64(r[5])
+        })
+
+    return render_template("adminlegends.html", legends=legends_list)
+
+@app.route('/admin/legends/delete/<int:idlegends>', methods=["POST"])
+def delete_legend(idlegends):
+    if session.get("username") != "admin":
+        flash("Nemáš oprávnenie vymazať legendu.", "error")
+        return redirect(url_for('decky'))
+
+    cursor = get_db().cursor(buffered=True)
+    cursor.execute("DELETE FROM legends WHERE idlegends = %s", (idlegends,))
+    get_db().commit()
+    cursor.close()
+
+    flash("Legenda bola vymazaná.", "success")
+    return redirect(url_for('admin_legends'))
+
+# --- DECKY, FILTROVANIE, HLASOVANIE A DECK BUILDER ---
+
+@app.route('/decky')
+def decky():
+    selected_legend = request.args.get('legend', type=int)
+    sort_by = request.args.get('sort', 'newest')
+    current_user = session.get("username")
+
+    cursor = get_db().cursor(buffered=True)
+
+    # 1. Načítame všetky legendy (vrátane BLOB obrázka) pre filter a výber pri tvorbe decku
+    cursor.execute("SELECT idlegends, meno, `set`, farba1, farba2, obrazok FROM legends ORDER BY meno ASC")
+    legends_rows = cursor.fetchall()
+    legends = []
+    for r in legends_rows:
+        legends.append({
+            'idlegends': r[0],
+            'meno': r[1],
+            'set': r[2] or '',
+            'farba1': r[3] or '',
+            'farba2': r[4] or '',
+            'obrazok_b64': blob_to_base64(r[5])
+        })
+
+    # 2. Načítame decky + BLOB obrázok legendy + BLOB profilovku autora
+    sql = """
+        SELECT d.iddeck, d.nazov, d.vytvorenie, d.users_username, d.dlikes, d.legends_idlegends,
+               l.meno AS legenda_meno, l.farba1, l.farba2, l.obrazok,
+               u.picture,
+               COALESCE((SELECT SUM(dk.pocet) FROM deck_karty dk WHERE dk.deck_iddeck = d.iddeck), 0) AS pocet_kariet
+        FROM deck d
+        LEFT JOIN legends l ON d.legends_idlegends = l.idlegends
+        LEFT JOIN users u ON d.users_username = u.username
+    """
+    params = []
+    if selected_legend:
+        sql += " WHERE d.legends_idlegends = %s"
+        params.append(selected_legend)
+
+    if sort_by == 'top':
+        sql += " ORDER BY d.dlikes DESC, d.vytvorenie DESC"
+    else:
+        sql += " ORDER BY d.vytvorenie DESC, d.iddeck DESC"
+
+    cursor.execute(sql, tuple(params))
+    rows = cursor.fetchall()
+
+    # 3. Načítame hlasy prihláseného používateľa z tabuľky hlasovania_za_deck
+    user_votes = {}
+    if current_user:
+        cursor.execute(
+            "SELECT deck_iddeck, hlasoval FROM hlasovania_za_deck WHERE users_username = %s",
+            (current_user,)
+        )
+        for v_row in cursor.fetchall():
+            user_votes[v_row[0]] = v_row[1]
+
+    cursor.close()
+
+    decks_list = []
+    for r in rows:
+        decks_list.append({
+            'iddeck': r[0],
+            'nazov': r[1] if r[1] else f"Deck #{r[0]}",
+            'kedy': time_ago(r[2]),
+            'autor': r[3],
+            'dlikes': r[4] if r[4] is not None else 0,
+            'idlegends': r[5],
+            'legenda_meno': r[6] or "Neznáma legenda",
+            'farba1': r[7] or "",
+            'farba2': r[8] or "",
+            'legend_b64': blob_to_base64(r[9]),
+            'autor_pic': blob_to_base64(r[10]),
+            'pocet_kariet': int(r[11] or 0),
+            'user_vote': user_votes.get(r[0], 0)
+        })
+
+    return render_template(
+        "decky.html",
+        decks=decks_list,
+        legends=legends,
+        selected_legend=selected_legend,
+        sort_by=sort_by
+    )
+
+# 1:1 ako forum hlasovanie
+@app.route('/hlasuj_deck/<int:iddeck>/<akcia>', methods=["POST"])
+def hlasuj_deck(iddeck, akcia):
+    if "username" not in session:
+        flash("Pre hlasovanie za deck sa musíš prihlásiť.", "error")
+        return redirect(url_for('decky'))
+
+    aktualny_pouzivatel = session["username"]
+    cursor = get_db().cursor(buffered=True)
+
+    cursor.execute("SELECT users_username FROM deck WHERE iddeck = %s", (iddeck,))
+    deck_row = cursor.fetchone()
+
+    if not deck_row:
+        cursor.close()
+        return redirect(url_for('decky'))
+
+    if deck_row[0] == aktualny_pouzivatel:
+        cursor.close()
+        flash("Nemôžeš hlasovať za svoj vlastný deck!", "error")
+        return redirect(request.referrer or url_for('decky'))
+
+    cursor.execute(
+        "SELECT hlasoval FROM hlasovania_za_deck WHERE deck_iddeck = %s AND users_username = %s",
+        (iddeck, aktualny_pouzivatel)
+    )
+    uz_hlasoval = cursor.fetchone()
+
+    if not uz_hlasoval:
+        cursor.execute(
+            "INSERT INTO hlasovania_za_deck (deck_iddeck, users_username, hlasoval) VALUES (%s, %s, 0)",
+            (iddeck, aktualny_pouzivatel)
+        )
+        get_db().commit()
+        stary_hlas = 0
+    else:
+        stary_hlas = uz_hlasoval[0]
+
+    if akcia == "up":
+        novy_hlas = 0 if stary_hlas == 1 else 1
+    elif akcia == "down":
+        novy_hlas = 0 if stary_hlas == -1 else -1
+    else:
+        cursor.close()
+        return redirect(request.referrer or url_for('decky'))
+
+    rozdiel = novy_hlas - stary_hlas
+
+    cursor.execute("UPDATE deck SET dlikes = dlikes + %s WHERE iddeck = %s", (rozdiel, iddeck))
+    cursor.execute(
+        "UPDATE hlasovania_za_deck SET hlasoval = %s WHERE deck_iddeck = %s AND users_username = %s",
+        (novy_hlas, iddeck, aktualny_pouzivatel)
+    )
+    get_db().commit()
+    cursor.close()
+
+    return redirect(request.referrer or url_for('decky'))
+
+@app.route('/deck/<int:iddeck>')
+def deck_detail(iddeck):
+    cursor = get_db().cursor(buffered=True)
+    sql = """
+        SELECT d.iddeck, d.nazov, d.vytvorenie, d.users_username, d.dlikes,
+               l.meno, l.farba1, l.farba2, l.obrazok, u.picture
+        FROM deck d
+        LEFT JOIN legends l ON d.legends_idlegends = l.idlegends
+        LEFT JOIN users u ON d.users_username = u.username
+        WHERE d.iddeck = %s
+    """
+    cursor.execute(sql, (iddeck,))
+    row = cursor.fetchone()
+
+    if not row:
+        cursor.close()
+        flash("Tento deck neexistuje.", "error")
+        return redirect(url_for('decky'))
+
+    deck_info = {
+        'iddeck': row[0],
+        'nazov': row[1] or f"Deck #{row[0]}",
+        'kedy': time_ago(row[2]),
+        'autor': row[3],
+        'dlikes': row[4] if row[4] is not None else 0,
+        'legenda_meno': row[5] or "Neznáma legenda",
+        'farba1': row[6] or "",
+        'farba2': row[7] or "",
+        'legend_b64': blob_to_base64(row[8]),
+        'autor_pic': blob_to_base64(row[9])
+    }
+
+    cursor.execute(
+        "SELECT id, card_name, card_code, image_url, pocet FROM deck_karty WHERE deck_iddeck = %s ORDER BY card_name ASC",
+        (iddeck,)
+    )
+    cards_rows = cursor.fetchall()
+    cursor.close()
+
+    deck_cards = []
+    total_cards = 0
+    for c in cards_rows:
+        deck_cards.append({
+            'id': c[0],
+            'name': c[1],
+            'code': c[2],
+            'imageUrl': c[3],
+            'pocet': c[4]
+        })
+        total_cards += c[4]
+
+    is_owner = ("username" in session) and (session["username"] == deck_info["autor"] or session["username"] == "admin")
+    return render_template("deck_builder.html", deck=deck_info, deck_cards=deck_cards, total_cards=total_cards, is_owner=is_owner)
+
+@app.route('/vymaz_deck/<int:iddeck>', methods=["POST"])
+def vymaz_deck(iddeck):
+    if "username" not in session:
+        return redirect(url_for('login'))
+
+    cursor = get_db().cursor(buffered=True)
+    cursor.execute("SELECT users_username FROM deck WHERE iddeck = %s", (iddeck,))
+    d_row = cursor.fetchone()
+
+    if d_row and (d_row[0] == session["username"] or session["username"] == "admin"):
+        cursor.execute("DELETE FROM hlasovania_za_deck WHERE deck_iddeck = %s", (iddeck,))
+        cursor.execute("DELETE FROM deck_karty WHERE deck_iddeck = %s", (iddeck,))
+        cursor.execute("DELETE FROM deck WHERE iddeck = %s", (iddeck,))
+        get_db().commit()
+        flash("Deck bol vymazaný.", "success")
+
+    cursor.close()
+    return redirect(url_for('decky'))
+
+#Panely pre admina
+@app.route('/admin_panel')
+def admin_panel():
+    if "username" not in session:
+        flash("Pre prístup sa musíš prihlásiť.", "error")
+        return redirect(url_for('login'))
+
+    if get_current_user_typ() != "admin":
+        flash("Prístup zamietnutý! Táto stránka je iba pre administrátorov.", "error")
+        return redirect(url_for('homepage'))
+
+    return render_template("admin_panel.html")
+
+#Panely pre editora 
+@app.route('/editor_panel')
+def editor_panel():
+    if "username" not in session:
+        flash("Pre prístup sa musíš prihlásiť.", "error")
+        return redirect(url_for('login'))
+
+    if get_current_user_typ() not in ("editor", "admin"):
+        flash("Prístup zamietnutý! Táto stránka je iba pre editorov.", "error")
+        return redirect(url_for('homepage'))
+
+    return render_template("editor_panel.html")
+
+#Pomocné funkcie 
+def get_current_user_typ():
+    if "username" not in session:
+        return None
+    cursor = get_db().cursor(buffered=True)
+    cursor.execute("SELECT typ FROM users WHERE username=%s", (session["username"],))
+    row = cursor.fetchone()
+    cursor.close()
+    return str(row[0]).strip().lower() if row and row[0] else None
 
 # --- SPUSTENIE SERVERA (MUSÍ BYŤ ÚPLNE NA KONCI) ---
 if __name__ == "__main__":
