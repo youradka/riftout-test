@@ -33,16 +33,24 @@
     </header>
 
     <main class="decks-page-container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash-msg {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
         <div class="builder-header-card">
             {% if deck.legend_b64 %}
                 <img src="data:image/jpeg;base64,{{ deck.legend_b64 }}" alt="{{ deck.legenda_meno }}" class="builder-legend-img">
             {% else %}
-                <img src="{{ url_for('static', filename='obrazky/vex.jpg') }}" alt="{{ deck.legenda_meno }}" class="builder-legend-img">
+                <img src="{{ url_for('static', filename='obrazky/default.jpg') }}" alt="{{ deck.legenda_meno }}" class="builder-legend-img">
             {% endif %}
             <div class="builder-meta">
                 <a href="{{ url_for('decky') }}" class="back-link">← Späť na všetky decky</a>
                 <h2>{{ deck.nazov }}</h2>
-                <p class="deck-legend-name">Legenda: <strong>{{ deck.legenda_meno }}</strong> ({{ deck.farba1 }} / {{ deck.farba2 }})</p>
+                <p class="deck-legend-name">Legenda: <strong>{{ deck.legenda_meno }}</strong> ({{ deck.farba1 }}{% if deck.farba2 %} / {{ deck.farba2 }}{% endif %})</p>
                 <div class="deck-author">
                     {% if deck.autor_pic %}
                         <img src="data:image/jpeg;base64,{{ deck.autor_pic }}" class="author-mini-avatar">
@@ -56,11 +64,11 @@
                 <div class="total-counter">Kariet v decku: <strong>{{ total_cards }}</strong></div>
                 <div class="deck-votes">
                     <form action="{{ url_for('hlasuj_deck', iddeck=deck.iddeck, akcia='up') }}" method="POST" class="vote-form">
-                        <button type="submit" class="vote-btn up">▲</button>
+                        <button type="submit" class="vote-btn up" title="Upvote">▲</button>
                     </form>
                     <span class="vote-score">{{ deck.dlikes }}</span>
                     <form action="{{ url_for('hlasuj_deck', iddeck=deck.iddeck, akcia='down') }}" method="POST" class="vote-form">
-                        <button type="submit" class="vote-btn down">▼</button>
+                        <button type="submit" class="vote-btn down" title="Downvote">▼</button>
                     </form>
                 </div>
                 {% if is_owner %}
@@ -72,20 +80,24 @@
         </div>
 
         <div class="builder-layout {% if not is_owner %}viewer-only{% endif %}">
-            <!-- ĽAVÝ STĹPEC: Zoznam kariet v decku -->
+            <!-- ĽAVÝ STĹPEC: Zoznam kariet aktuálne v decku (z deck_has_karty) -->
             <section class="current-deck-column">
-                <h3>Karty v tomto decku ({{ total_cards }})</h3>
+                <h3>Obsah Decku ({{ total_cards }} kariet)</h3>
                 <div class="deck-cards-list">
                     {% for c in deck_cards %}
                         <div class="deck-card-row">
-                            <img src="{{ c.imageUrl }}" alt="{{ c.name }}" class="mini-card-preview">
+                            {% if c.obrazok_b64 %}
+                                <img src="data:image/jpeg;base64,{{ c.obrazok_b64 }}" alt="{{ c.name }}" class="mini-card-preview">
+                            {% else %}
+                                <img src="{{ url_for('static', filename='obrazky/default.jpg') }}" alt="{{ c.name }}" class="mini-card-preview">
+                            {% endif %}
                             <div class="deck-card-row-info">
                                 <strong>{{ c.pocet }}x {{ c.name }}</strong>
-                                <span>{{ c.code }}</span>
+                                <span>Set: {{ c.set }} • {{ c.farba1 }}{% if c.farba2 %} / {{ c.farba2 }}{% endif %}</span>
                             </div>
                             {% if is_owner %}
-                                <form action="{{ url_for('remove_card_from_deck', iddeck=deck.iddeck, entry_id=c.id) }}" method="POST">
-                                    <button type="submit" class="btn-remove-card" title="Odobrať 1 kópiu">−</button>
+                                <form action="{{ url_for('remove_card_from_deck', iddeck=deck.iddeck, idkarty=c.idkarty) }}" method="POST">
+                                    <button type="submit" class="btn-remove-card" title="Odobrať kartu">−</button>
                                 </form>
                             {% endif %}
                         </div>
@@ -95,16 +107,46 @@
                 </div>
             </section>
 
-            <!-- PRAVÝ STĹPEC: Vyhľadávanie a pridávanie kariet z OpenRift API (iba pre autora decku) -->
+            <!-- PRAVÝ STĹPEC: Výber hrateľných kariet z databázy (tabuľka karty) -->
             {% if is_owner %}
             <section class="card-picker-column">
-                <h3>Pridať karty do decku (klikni na kartu)</h3>
-                <div class="picker-search-bar">
-                    <input type="text" id="pickerSearch" placeholder="Hľadaj kartu podľa mena alebo domény (napr. Vex, Fury, Mind)...">
-                    <button type="button" class="btn-purple" onclick="searchPickerCards()">Hľadať</button>
+                <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                    <h3>Pridať karty do decku (klikni na + Pridať)</h3>
+                    {% if user_typ in ['admin', 'editor'] or session.get('username') == 'admin' %}
+                        <a href="{{ url_for('admin_karty') }}" class="btn-purple" style="font-size: 13px; padding: 6px 12px;">⚙ Admin: Nahrať nové karty</a>
+                    {% endif %}
                 </div>
-                <div id="pickerStatus" class="picker-status"></div>
-                <div id="pickerGrid" class="picker-card-grid"></div>
+
+                <div class="picker-search-bar">
+                    <input type="text" id="pickerSearch" placeholder="Filtrovať karty podľa názvu, setu alebo farby..." oninput="filterDbCards()">
+                </div>
+
+                <div id="pickerGrid" class="picker-card-grid">
+                    {% for k in available_cards %}
+                        <div class="picker-card-item" data-search="{{ k.nazovkarty | lower }} {{ k.set | lower }} {{ k.farba1 | lower }} {{ k.farba2 | lower }}">
+                            {% if k.obrazok_b64 %}
+                                <img src="data:image/jpeg;base64,{{ k.obrazok_b64 }}" alt="{{ k.nazovkarty }}" loading="lazy">
+                            {% else %}
+                                <img src="{{ url_for('static', filename='obrazky/default.jpg') }}" alt="{{ k.nazovkarty }}" loading="lazy">
+                            {% endif %}
+                            <div class="picker-card-name">{{ k.nazovkarty }}</div>
+                            <div class="deck-badges" style="justify-content: center; margin-bottom: 6px;">
+                                {% if k.farba1 %}<span class="domain-pill">{{ k.farba1 }}</span>{% endif %}
+                                {% if k.farba2 %}<span class="domain-pill">{{ k.farba2 }}</span>{% endif %}
+                            </div>
+                            <form action="{{ url_for('add_card_to_deck', iddeck=deck.iddeck, idkarty=k.idkarty) }}" method="POST">
+                                <button type="submit" class="btn-purple" style="width: 100%; cursor: pointer;">+ Pridať do decku</button>
+                            </form>
+                        </div>
+                    {% else %}
+                        <p class="empty-decks">
+                            V tabuľke <strong>karty</strong> zatiaľ nie sú nahrané žiadne hrateľné karty.
+                            {% if user_typ in ['admin', 'editor'] or session.get('username') == 'admin' %}
+                                <br><br><a href="{{ url_for('admin_karty') }}" class="btn-purple">+ Nahrať prvú kartu cez Admin Karty</a>
+                            {% endif %}
+                        </p>
+                    {% endfor %}
+                </div>
             </section>
             {% endif %}
         </div>
@@ -114,62 +156,14 @@
 
     {% if is_owner %}
     <script>
-        const DECK_ID = {{ deck.iddeck }};
-
-        async function searchPickerCards() {
-            const q = document.getElementById("pickerSearch").value.trim();
-            const grid = document.getElementById("pickerGrid");
-            grid.innerHTML = "<p>Načítavam karty...</p>";
-
-            try {
-                const resp = await fetch(`/api/karty?q=${encodeURIComponent(q)}`);
-                const data = await resp.json();
-                const cards = (data.cards || []).slice(0, 60);
-
-                if (cards.length === 0) {
-                    grid.innerHTML = "<p>Žiadne karty sa nenašli.</p>";
-                    return;
-                }
-
-                grid.innerHTML = "";
-                cards.forEach(card => {
-                    const div = document.createElement("div");
-                    div.className = "picker-card-item";
-                    div.innerHTML = `
-                        <img src="${card.imageUrl}" alt="${card.name}" loading="lazy">
-                        <div class="picker-card-name">${card.name}</div>
-                        <button type="button" class="btn-add-overlay">+ Pridať do decku</button>
-                    `;
-                    div.onclick = () => addCardToDeck(card);
-                    grid.appendChild(div);
-                });
-            } catch (err) {
-                grid.innerHTML = "<p>Chyba pri načítaní kariet.</p>";
-            }
+        function filterDbCards() {
+            const q = document.getElementById("pickerSearch").value.trim().toLowerCase();
+            const items = document.querySelectorAll("#pickerGrid .picker-card-item");
+            items.forEach(item => {
+                const text = item.getAttribute("data-search") || "";
+                item.style.display = text.includes(q) ? "" : "none";
+            });
         }
-
-        async function addCardToDeck(card) {
-            const statusEl = document.getElementById("pickerStatus");
-            try {
-                const resp = await fetch(`/api/deck/${DECK_ID}/add_card`, {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(card)
-                });
-                const res = await resp.json();
-                if (!resp.ok) {
-                    statusEl.textContent = res.error || "Chyba pri pridávaní karty.";
-                    statusEl.style.color = "#ff6b6b";
-                } else {
-                    window.location.reload();
-                }
-            } catch (e) {
-                statusEl.textContent = "Nepodarilo sa pridať kartu.";
-            }
-        }
-
-        document.getElementById("pickerSearch").addEventListener("input", searchPickerCards);
-        searchPickerCards();
     </script>
     {% endif %}
 </body>
