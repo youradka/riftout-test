@@ -1,0 +1,253 @@
+@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');
+@import url('https://cdnjs.cloudflare.com/ajax/libs/normalize/8.0.1/normalize.css');
+@import url('https://fonts.googleapis.com/css2?family=Geist+Pixel&display=swap');
+
+* {
+    box-sizing: border-box;
+}
+
+html, body {
+    background-color: rgb(0, 0, 0);
+    color: rgb(0, 0, 0);
+    font-family: "Geist Pixel", sans-serif;
+    margin: 0;
+    padding: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden; /* Prevents all vertical and horizontal scrolling */
+}
+
+a {
+    text-decoration: none;
+    color: white;
+}
+
+header {
+    position: sticky;
+    top: 0;
+    left: 0;
+    width: 100%;
+    min-height: 60px; /* Namiesto pevnej výšky sa na mobile dokáže prispôsobiť */
+    background-color: #333333;
+    padding: 8px 24px;
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+/* Ak na home.html používaš position: fixed na header, min-height: 60px zachová rovnakú výšku na PC */
+header h1 {
+    position: static; /* Zruší prekrývanie s menu */
+    margin: 0;
+    font-size: 1.5rem;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+#nav-list {
+    background-color: transparent;
+    display: flex;
+    justify-content: center;
+    flex: 1;
+}
+
+#nav-list ul {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(16px, 10vw, 200px); /* Plynulo zmenšuje medzery medzi odkazmi podľa šírky okna */
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-ul {
+    position: static; /* Odstráni top: -6px a margin-right: 200px */
+    display: inline-block;
+    margin: 0;
+}
+
+.nav-text {
+    color: #ffffff;
+    font-size: 1rem;
+    white-space: nowrap;
+    transition: color 0.2s ease;
+}
+
+.nav-text:hover {
+    color: rgb(178, 90, 250);
+}
+
+.header-user-action {
+    position: static;
+    transform: none;
+    display: flex;
+    align-items: center;
+    gap: 10px; /* Space between the username and the profile picture */
+    flex-shrink: 0;
+}
+
+.header-username {
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: bold;
+    white-space: nowrap;
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis; /* Prevents super long names from pushing the menu */
+}
+
+.add-user-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px; 
+    height: 42px;
+    border-radius: 50%;
+    background-color: rgb(178, 90, 250); 
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: bold;
+    line-height: 1;
+    transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.add-user-btn:hover {
+    background-color: rgb(60, 62, 192);
+    transform: scale(1.05);
+}
+
+.profile-link {
+    display: block;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    overflow: hidden;
+    border: 2px solid rgb(178, 90, 250);
+    transition: border-color 0.2s ease, transform 0.15s ease;
+    background-color: #333333;
+}
+
+.profile-link:hover {
+    border-color: rgb(60, 62, 192);
+    transform: scale(1.05);
+}
+
+.user-avatar {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.user-avatar-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f0f0f0;
+    color: #333333;
+    font-size: 14px;
+}
+/* Vycentrovanie Admin / Editor panelu do stredu obrazovky */
+.panel-center-wrapper {
+    min-height: calc(100vh - 130px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+}
+
+.role-panel-box {
+    background-color: #221f30;
+    border: 1px solid #484163;
+    border-radius: 14px;
+    padding: 36px 32px;
+    max-width: 780px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    color: #ffffff;
+}
+
+.role-panel-box h2 {
+    margin: 12px 0 8px 0;
+    font-size: 28px;
+    color: #ffffff;
+}
+
+.panel-subtitle {
+    color: #cfc9e6;
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+.role-badge {
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.admin-badge {
+    background-color: rgba(178, 90, 250, 0.2);
+    border: 1px solid rgb(178, 90, 250);
+    color: rgb(210, 155, 255);
+}
+
+.editor-badge {
+    background-color: rgba(60, 62, 192, 0.25);
+    border: 1px solid rgb(110, 112, 240);
+    color: #b8baff;
+}
+
+/* Mriežka s veľkými tlačidlami v strede */
+.panel-buttons-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: 16px;
+}
+
+.panel-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 22px 18px;
+    background-color: #161420;
+    border: 2px solid #484163;
+    border-radius: 12px;
+    color: #ffffff;
+    text-decoration: none;
+    transition: transform 0.15s ease, border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.panel-action-btn:hover {
+    border-color: rgb(178, 90, 250);
+    background-color: #2b2540;
+    transform: translateY(-3px);
+}
+
+.btn-icon {
+    font-size: 30px;
+}
+
+.btn-title {
+    font-size: 16px;
+    font-weight: bold;
+    color: #ffffff;
+}
+
+.btn-desc {
+    font-size: 12px;
+    color: #b5aed1;
+    line-height: 1.4;
+}

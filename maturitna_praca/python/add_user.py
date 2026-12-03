@@ -293,7 +293,7 @@ def vymaz_prispevok(idposty):
     cursor.execute("SELECT users_username FROM posty WHERE idposty = %s", (idposty,))
     post = cursor.fetchone()
 
-    if post and (post[0] == aktualny_pouzivatel or aktualny_pouzivatel == "admin"):
+    if post and (post[0] == aktualny_pouzivatel or get_current_user_typ() == "admin" or aktualny_pouzivatel == "admin"):
         # NAJPRV vymažeme všetky komentáre, ktoré patria k tomuto príspevku
         cursor.execute("DELETE FROM komenty WHERE posty_idposty = %s", (idposty,))
 
@@ -402,8 +402,7 @@ def vymaz_komentar(idkomenty):
     cursor.execute("SELECT users_username FROM komenty WHERE idkomenty = %s", (idkomenty,))
     koment = cursor.fetchone()
 
-    # Ak komentár existuje a prihlásený používateľ je jeho autorom
-    if koment and (koment[0] == aktualny_pouzivatel or aktualny_pouzivatel == "admin"):
+    if koment and (koment[0] == aktualny_pouzivatel or get_current_user_typ() == "admin" or aktualny_pouzivatel == "admin"):
         cursor.execute("DELETE FROM komenty WHERE idkomenty = %s", (idkomenty,))
         get_db().commit()
         flash("Komentár bol úspešne vymazaný.", "success")
@@ -713,7 +712,7 @@ def delete_lobby(idlobby):
     cursor.execute("SELECT player1_username, player2_username FROM lobby WHERE idlobby = %s", (idlobby,))
     lobby_row = cursor.fetchone()
 
-    if lobby_row and (aktualny_hrac in (lobby_row[0], lobby_row[1]) or aktualny_hrac == "admin"):
+    if lobby_row and (aktualny_hrac in (lobby_row[0], lobby_row[1]) or get_current_user_typ() == "admin" or aktualny_hrac == "admin"):
         cursor.execute("DELETE FROM lobby WHERE idlobby = %s", (idlobby,))
         get_db().commit()
         flash("Lobby bolo ukončené a vymazané.", "success")
