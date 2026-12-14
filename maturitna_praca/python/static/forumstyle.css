@@ -147,7 +147,7 @@ header h1 {
     font-size: 14px;
 }
 
-/* --- PRISPÔSOBENIE PRE TABLETY A MOBILY --- */
+/* fix pre mobili */
 @media (max-width: 768px) {
     header {
         flex-wrap: wrap;
@@ -155,7 +155,6 @@ header h1 {
         gap: 10px;
     }
 
-    /* Logo Riftout vľavo hore, profilová ikona vpravo hore */
     header > a {
         order: 1;
     }
@@ -164,7 +163,6 @@ header h1 {
         order: 2;
     }
 
-    /* Navigačné odkazy sa presunú na druhý riadok pod logo a roztiahnu na celú šírku */
     #nav-list {
         order: 3;
         width: 100%;

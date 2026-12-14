@@ -24,6 +24,7 @@
         </nav>
         <div class="header-user-action">
             {% if logged_in %}
+            <span class="header-username">{{ session.get('username') }}</span>
                 <a href="{{ url_for('editor') }}" class="profile-link" title="Profil">
                     {% if profile_pic %}
                         <img src="data:image/jpeg;base64,{{ profile_pic }}" alt="Profilová fotka" class="user-avatar">
@@ -47,33 +48,16 @@
         {% endwith %}
 
         <section class="role-panel-box">
-            <span class="role-badge editor-badge">EDITOR</span>
-            <h2>Editor Panel</h2>
-            <p class="panel-subtitle">Prihlásený/á ako <strong>{{ display_name }}</strong>. Vyber akciu, ktorú chceš spravovať:</p>
-
+            <h2>Editor panel</h2>
             <div class="panel-buttons-grid">
                 <a href="{{ url_for('admin_legends') }}" class="panel-action-btn">
-                    <span class="btn-icon">👑</span>
-                    <span class="btn-title">Pridať / Spravovať Legendy</span>
-                    <span class="btn-desc">Nahrávanie a mazanie legiend v databáze</span>
+                    <span class="btn-title">Spravovať Legendy</span>
+                    <span class="btn-desc">Pridávanie a mazanie legiend v databáze</span>
                 </a>
 
                 <a href="{{ url_for('admin_karty') }}" class="panel-action-btn">
-                    <span class="btn-icon">🃏</span>
-                    <span class="btn-title">Pridať / Spravovať Karty</span>
-                    <span class="btn-desc">Nahrávanie a mazanie hrateľných kariet</span>
-                </a>
-
-                <a href="{{ url_for('decky') }}" class="panel-action-btn">
-                    <span class="btn-icon">📚</span>
-                    <span class="btn-title">Prehľad Deckov</span>
-                    <span class="btn-desc">Tvorba a prezeranie komunitných deckov</span>
-                </a>
-
-                <a href="{{ url_for('kartygal') }}" class="panel-action-btn">
-                    <span class="btn-icon">🔍</span>
-                    <span class="btn-title">Katalóg Kariet</span>
-                    <span class="btn-desc">Prehliadanie OpenRift galérie kariet</span>
+                    <span class="btn-title">Spravovať Karty</span>
+                    <span class="btn-desc">Pridávanie a mazanie kariet</span>
                 </a>
             </div>
         </section>

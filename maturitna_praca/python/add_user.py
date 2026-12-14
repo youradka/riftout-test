@@ -122,15 +122,13 @@ def login():
         else:
             flash("Nesprávne meno alebo heslo!", "error")
             return render_template("login.html")
-
-    # Ak používateľ len otvorí stránku (metóda GET), zobrazí sa mu prihlasovací formulár
     return render_template("login.html")
 
 @app.route('/logout', methods=["GET", "POST"])
 def logout():
     session.pop('username', None)
     flash("Úspešne si sa odhlásila.", "success")
-    return redirect(url_for('forum'))
+    return redirect(url_for('homepage'))
 
 @app.context_processor
 def inject_user():
@@ -877,7 +875,6 @@ def decky():
 
     cursor = get_db().cursor(buffered=True)
 
-    # 1. Načítame všetky legendy
     cursor.execute("SELECT idlegends, meno, `set`, farba1, farba2, obrazok FROM legends ORDER BY meno ASC")
     legends_rows = cursor.fetchall()
     legends = []
@@ -891,7 +888,7 @@ def decky():
             'obrazok_b64': blob_to_base64(r[5])
         })
 
-    # 2. Načítame decky (upravené pre tabuľku deck_has_karty!)
+    # 2. Načítame decky 
     sql = sql = """
         SELECT d.iddeck, d.nazov, d.vytvorenie, d.users_username, d.dlikes, d.legends_idlegends,
                l.meno AS legenda_meno, l.farba1, l.farba2, l.obrazok,
@@ -1236,6 +1233,6 @@ def get_current_user_typ():
     cursor.close()
     return str(row[0]).strip().lower() if row and row[0] else None
 
-# --- SPUSTENIE SERVERA (MUSÍ BYŤ ÚPLNE NA KONCI) ---
+# --- !!!SPUSTENIE SERVERA NA KONCI!!! ---
 if __name__ == "__main__":
     app.run(debug=True)

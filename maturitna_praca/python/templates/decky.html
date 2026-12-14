@@ -53,9 +53,6 @@
             <div class="panel-header">
                 <h2>Komunitné Decky</h2>
                 <div class="header-buttons">
-                    {% if session.get('username') == 'admin' %}
-                        <a href="{{ url_for('admin_legends') }}" class="btn-purple">⚙ Admin: Spravovať Legendy</a>
-                    {% endif %}
                     {% if not logged_in %}
                         <a href="{{ url_for('login') }}" class="btn-purple">+ Prihlás sa pre tvorbu decku</a>
                     {% endif %}
@@ -71,7 +68,7 @@
                             <option value="{{ leg.idlegends }}">{{ leg.meno }} ({{ leg.farba1 }} / {{ leg.farba2 }})</option>
                         {% endfor %}
                     </select>
-                    <button type="submit" class="btn-purple">+ Vytvoriť Deck a naklikať karty</button>
+                    <button type="submit" class="btn-purple">+ Vytvoriť Deck a pridať karty</button>
                 </form>
             {% endif %}
         </section>
@@ -101,7 +98,7 @@
             </div>
         </section>
 
-        <!-- Mriežka deckov v štýle Piltover Archive -->
+        <!-- Decky dole -->
         <section class="decks-grid">
             {% for d in decks %}
                 <div class="deck-card">
@@ -114,7 +111,7 @@
                             {% endif %}
                         </div>
                         <div class="deck-main-info">
-                            <h3 class="deck-title">{{ d.nazov }}</h3>
+                            <p class="deck-title">{{ d.nazov }}</p>
                             <p class="deck-legend-name">{{ d.legenda_meno }}</p>
                             <div class="deck-badges">
                                 {% if d.farba1 %}
@@ -152,7 +149,7 @@
                     </div>
                 </div>
             {% else %}
-                <p class="empty-decks">Pre tento výber zatiaľ neboli nájdené žiadne decky.</p>
+                <p class="empty-decks">Pre túto legendu nebol vytvorený žiadny deck :c Buď prvý kto ho vytvorí!</p>
             {% endfor %}
         </section>
     </main>    

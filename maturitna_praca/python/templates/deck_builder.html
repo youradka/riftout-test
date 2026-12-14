@@ -19,6 +19,7 @@
         </nav>
         <div class="header-user-action">
             {% if logged_in %}
+            <span class="header-username">{{ session.get('username') }}</span>
                 <a href="{{ url_for('editor') }}" class="profile-link" title="Profil">
                     {% if profile_pic %}
                         <img src="data:image/jpeg;base64,{{ profile_pic }}" alt="Profilová fotka" class="user-avatar">
@@ -112,9 +113,6 @@
             <section class="card-picker-column">
                 <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
                     <h3>Pridať karty do decku (klikni na + Pridať)</h3>
-                    {% if user_typ in ['admin', 'editor'] or session.get('username') == 'admin' %}
-                        <a href="{{ url_for('admin_karty') }}" class="btn-purple" style="font-size: 13px; padding: 6px 12px;">⚙ Admin: Nahrať nové karty</a>
-                    {% endif %}
                 </div>
 
                 <div class="picker-search-bar">
@@ -141,9 +139,6 @@
                     {% else %}
                         <p class="empty-decks">
                             V tabuľke <strong>karty</strong> zatiaľ nie sú nahrané žiadne hrateľné karty.
-                            {% if user_typ in ['admin', 'editor'] or session.get('username') == 'admin' %}
-                                <br><br><a href="{{ url_for('admin_karty') }}" class="btn-purple">+ Nahrať prvú kartu cez Admin Karty</a>
-                            {% endif %}
                         </p>
                     {% endfor %}
                 </div>

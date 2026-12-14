@@ -7,7 +7,7 @@
 }
 
 body {
-    background-color: #161420;
+    background-color: #ffffff;
     color: #ffffff;
     font-family: "Geist Pixel", sans-serif;
     margin: 0;
@@ -36,7 +36,6 @@ header {
     gap: 16px;
 }
 
-/* Ak na home.html používaš position: fixed na header, min-height: 60px zachová rovnakú výšku na PC */
 header h1 {
     position: static; /* Zruší prekrývanie s menu */
     margin: 0;
@@ -85,7 +84,7 @@ header h1 {
     transform: none;
     display: flex;
     align-items: center;
-    gap: 10px; /* Space between the username and the profile picture */
+    gap: 10px; 
     flex-shrink: 0;
 }
 
@@ -96,7 +95,7 @@ header h1 {
     white-space: nowrap;
     max-width: 140px;
     overflow: hidden;
-    text-overflow: ellipsis; /* Prevents super long names from pushing the menu */
+    text-overflow: ellipsis; 
 }
 
 .add-user-btn {
@@ -115,7 +114,7 @@ header h1 {
 }
 
 .add-user-btn:hover {
-    background-color: rgb(60, 62, 192);
+    background-color: rgb(81, 26, 105);
     transform: scale(1.05);
 }
 
@@ -131,7 +130,7 @@ header h1 {
 }
 
 .profile-link:hover {
-    border-color: rgb(60, 62, 192);
+    border-color: rgb(81, 26, 105);
     transform: scale(1.05);
 }
 
@@ -153,7 +152,7 @@ header h1 {
     font-size: 14px;
 }
 
-/* --- PRISPÔSOBENIE PRE TABLETY A MOBILY --- */
+/* mobil rozhranie header fix */
 @media (max-width: 768px) {
     header {
         flex-wrap: wrap;
@@ -161,7 +160,6 @@ header h1 {
         gap: 10px;
     }
 
-    /* Logo Riftout vľavo hore, profilová ikona vpravo hore */
     header > a {
         order: 1;
     }
@@ -170,7 +168,6 @@ header h1 {
         order: 2;
     }
 
-    /* Navigačné odkazy sa presunú na druhý riadok pod logo a roztiahnu na celú šírku */
     #nav-list {
         order: 3;
         width: 100%;
@@ -197,7 +194,7 @@ header h1 {
     }
 }
 
-/* --- DECKS GALLERY & FILTER BAR (PILTOVER ARCHIVE STYLE) --- */
+/* decky */
 
 .decks-page-container {
     max-width: 1260px;
@@ -211,16 +208,17 @@ header h1 {
     padding: 12px 16px;
     border-radius: 8px;
     margin-bottom: 18px;
-    background-color: #2b263d;
+    background-color: #f3f3f3;
     border-left: 4px solid rgb(178, 90, 250);
+    color: rgb(178, 90, 250);
 }
 
 .create-deck-panel {
-    background-color: #221f30;
-    border: 1px solid #36314a;
+    background-color: #f3f3f3;
     border-radius: 10px;
     padding: 18px 20px;
     margin-bottom: 20px;
+    color: rgb(178, 90, 250);
 }
 
 .panel-header {
@@ -247,8 +245,8 @@ header h1 {
     padding: 10px 14px;
     border-radius: 6px;
     border: 1px solid #484163;
-    background-color: #161420;
-    color: #fff;
+    background-color: #fff;
+    color: #000000;
     font-family: inherit;
     flex: 1;
     min-width: 220px;
@@ -267,10 +265,10 @@ header h1 {
 }
 
 .btn-purple:hover {
-    background-color: rgb(60, 62, 192);
+    background-color: rgb(81, 26, 105);
 }
 
-/* --- FILTER BY LEGEND BAR --- */
+/* filtrovanie čiarka */
 
 .filter-bar {
     display: flex;
@@ -278,8 +276,7 @@ header h1 {
     align-items: center;
     gap: 14px;
     flex-wrap: wrap;
-    background-color: #201d2e;
-    border: 1px solid #35304b;
+    background-color: #f3f3f3;
     border-radius: 10px;
     padding: 12px 16px;
     margin-bottom: 24px;
@@ -298,10 +295,10 @@ header h1 {
     gap: 8px;
     padding: 6px 12px;
     border-radius: 20px;
-    background-color: #161420;
-    border: 1px solid #3a3452;
+    background-color: #f3f3f3;
+    border: 1px solid #000;
     font-size: 13px;
-    color: #cfc9e6;
+    color: #000;
     transition: all 0.15s ease;
 }
 
@@ -309,7 +306,7 @@ header h1 {
 .legend-pill.active {
     background-color: rgba(178, 90, 250, 0.22);
     border-color: rgb(178, 90, 250);
-    color: #ffffff;
+    color: #000;
 }
 
 .legend-pill-img {
@@ -327,8 +324,7 @@ header h1 {
 .sort-btn {
     padding: 6px 12px;
     border-radius: 6px;
-    background-color: #161420;
-    border: 1px solid #3a3452;
+    background-color: #333333;
     font-size: 12px;
     color: #bdb6d6;
 }
@@ -339,7 +335,7 @@ header h1 {
     color: #fff;
 }
 
-/* --- DECK CARDS GRID --- */
+/*rozkladacie decky pod pridaním*/
 
 .decks-grid {
     display: grid;
@@ -351,8 +347,7 @@ header h1 {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    background: linear-gradient(145deg, #262235 0%, #1c1927 100%);
-    border: 1px solid #3b3552;
+    background: #f3f3f3;
     border-radius: 10px;
     overflow: hidden;
     transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
@@ -397,7 +392,8 @@ header h1 {
 .deck-title {
     margin: 0 0 6px 0;
     font-size: 18px;
-    color: #ffffff;
+    color: rgb(0, 0, 0);
+    font-weight: bold;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -406,7 +402,7 @@ header h1 {
 .deck-legend-name {
     margin: 0 0 10px 0;
     font-size: 13px;
-    color: #b5afc9;
+    color: #000000;
 }
 
 .deck-badges {
@@ -422,7 +418,7 @@ header h1 {
     border-radius: 12px;
     background-color: rgba(178, 90, 250, 0.2);
     border: 1px solid rgba(178, 90, 250, 0.45);
-    color: #e4c8ff;
+    color: #000000;
 }
 
 .card-count-pill {
@@ -468,12 +464,12 @@ header h1 {
 }
 
 .author-name {
-    color: #e2def0;
+    color: #000000;
     font-weight: bold;
 }
 
 .deck-time {
-    color: #968fad;
+    color: #fff;
 }
 
 /* --- UPVOTE / DOWNVOTE BUTTONS --- */
@@ -482,7 +478,7 @@ header h1 {
     display: flex;
     align-items: center;
     gap: 6px;
-    background-color: #161420;
+    background-color: #fff;
     padding: 3px 8px;
     border-radius: 16px;
     border: 1px solid #35304b;
@@ -516,19 +512,19 @@ header h1 {
 
 .vote-score {
     font-weight: bold;
-    color: #ffffff;
+    color: #000000;
     min-width: 18px;
     text-align: center;
 }
 
-/* --- DECK BUILDER PAGE --- */
+/* deck builder */
 
 .builder-header-card {
     display: flex;
     align-items: center;
     gap: 20px;
-    background-color: #242131;
-    border: 1px solid #3b3552;
+    background-color: #f3f3f3;
+    color: #000;
     border-radius: 10px;
     padding: 18px;
     margin-bottom: 24px;
@@ -573,11 +569,12 @@ header h1 {
     grid-template-columns: 1fr;
 }
 
+/* rozkliknutie decku */
 .current-deck-column,
 .card-picker-column {
-    background-color: #242131;
-    border: 1px solid #3b3552;
+    background-color: #f3f3f3;
     border-radius: 10px;
+    color: #000;
     padding: 18px;
 }
 

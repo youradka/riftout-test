@@ -7,7 +7,7 @@
 }
 
 html, body {
-    background-color: rgb(0, 0, 0);
+    background-color: rgb(255, 255, 255);
     color: rgb(0, 0, 0);
     font-family: "Geist Pixel", sans-serif;
     margin: 0;
@@ -27,7 +27,7 @@ header {
     top: 0;
     left: 0;
     width: 100%;
-    min-height: 60px; /* Namiesto pevnej výšky sa na mobile dokáže prispôsobiť */
+    min-height: 60px;
     background-color: #333333;
     padding: 8px 24px;
     z-index: 999;
@@ -116,7 +116,7 @@ header h1 {
 }
 
 .add-user-btn:hover {
-    background-color: rgb(60, 62, 192);
+    background-color: rgb(81, 26, 105);
     transform: scale(1.05);
 }
 
@@ -132,7 +132,7 @@ header h1 {
 }
 
 .profile-link:hover {
-    border-color: rgb(60, 62, 192);
+    border-color: rgb(81, 26, 105);
     transform: scale(1.05);
 }
 
@@ -164,21 +164,20 @@ header h1 {
 }
 
 .role-panel-box {
-    background-color: #221f30;
-    border: 1px solid #484163;
+    background-color: #f3f3f3;
     border-radius: 14px;
     padding: 36px 32px;
     max-width: 780px;
     width: 100%;
     text-align: center;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    color: #ffffff;
+    color: #000000;
 }
 
 .role-panel-box h2 {
     margin: 12px 0 8px 0;
     font-size: 28px;
-    color: #ffffff;
+    color: #000000;
 }
 
 .panel-subtitle {
@@ -202,12 +201,6 @@ header h1 {
     color: rgb(210, 155, 255);
 }
 
-.editor-badge {
-    background-color: rgba(60, 62, 192, 0.25);
-    border: 1px solid rgb(110, 112, 240);
-    color: #b8baff;
-}
-
 /* Mriežka s veľkými tlačidlami v strede */
 .panel-buttons-grid {
     display: grid;
@@ -222,8 +215,7 @@ header h1 {
     justify-content: center;
     gap: 8px;
     padding: 22px 18px;
-    background-color: #161420;
-    border: 2px solid #484163;
+    background-color: rgb(178, 90, 250);
     border-radius: 12px;
     color: #ffffff;
     text-decoration: none;
@@ -250,4 +242,20 @@ header h1 {
     font-size: 12px;
     color: #b5aed1;
     line-height: 1.4;
+}
+
+footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 30px;
+    padding: 4px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #333333;
+    color: #ffffff;
+    font-size: 1rem;
+    z-index: 999; 
 }
