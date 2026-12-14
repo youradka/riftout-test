@@ -20,7 +20,7 @@ header {
     top: 0;
     left: 0;
     width: 100%;
-    min-height: 60px; /* Namiesto pevnej výšky sa na mobile dokáže prispôsobiť */
+    min-height: 60px;
     background-color: #333333;
     padding: 8px 24px;
     z-index: 999;
@@ -30,7 +30,6 @@ header {
     gap: 16px;
 }
 
-/* Ak na home.html používaš position: fixed na header, min-height: 60px zachová rovnakú výšku na PC */
 header h1 {
     position: static; /* Zruší prekrývanie s menu */
     margin: 0;
@@ -51,14 +50,14 @@ header h1 {
     align-items: center;
     justify-content: center;
     flex-wrap: wrap;
-    gap: clamp(16px, 10vw, 200px); /* Plynulo zmenšuje medzery medzi odkazmi podľa šírky okna */
+    gap: clamp(16px, 10vw, 200px);
     list-style: none;
     margin: 0;
     padding: 0;
 }
 
 .nav-ul {
-    position: static; /* Odstráni top: -6px a margin-right: 200px */
+    position: static;
     display: inline-block;
     margin: 0;
 }
@@ -109,7 +108,7 @@ header h1 {
 }
 
 .add-user-btn:hover {
-    background-color: rgb(60, 62, 192);
+    background-color: rgb(81, 26, 105);
     transform: scale(1.05);
 }
 
@@ -125,7 +124,7 @@ header h1 {
 }
 
 .profile-link:hover {
-    border-color: rgb(60, 62, 192);
+    border-color: rgb(81, 26, 105);
     transform: scale(1.05);
 }
 
@@ -343,4 +342,7 @@ button:hover
 {
     background-color: rgb(81, 26, 105);
     cursor: pointer;
+}
+.odpovedat-button{
+    margin-top: 5px;
 }

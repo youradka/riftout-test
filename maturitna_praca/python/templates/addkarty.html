@@ -15,6 +15,11 @@
                 <li class="nav-ul"><a class="nav-text" href="/kartygal">Karty</a></li>
                 <li class="nav-ul"><a class="nav-text" href="/decky">Decky</a></li> 
                 <li class="nav-ul"><a class="nav-text" href="/forum">Fórum</a></li>
+                {% if logged_in and user_typ == 'admin' %}
+                <li class="nav-ul"><a class="nav-text role-link" href="{{ url_for('admin_panel') }}">Admin Panel</a></li>
+            {% elif logged_in and user_typ == 'editor' %}
+                <li class="nav-ul"><a class="nav-text role-link" href="{{ url_for('editor_panel') }}">Editor Panel</a></li>
+            {% endif %}
             </ul>
         </nav>
         <div class="header-user-action">

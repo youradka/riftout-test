@@ -92,14 +92,13 @@
                         </div>
                     </div>
                     <div class="deck-card-footer">
-                        <span>Uložené ako MEDIUMBLOB</span>
                         <form action="{{ url_for('delete_legend', idlegends=leg.idlegends) }}" method="POST">
                             <button type="submit" class="btn-danger">🗑 Vymazať</button>
                         </form>
                     </div>
                 </div>
             {% else %}
-                <p class="empty-decks">V databáze zatiaľ nie sú žiadne legendy. Nahraj prvú legendu cez formulár vyššie!</p>
+                <p class="empty-decks">Zatiaľ nie sú pridané žiadne legendy. Nahraj prvú legendu cez formulár vyššie!</p>
             {% endfor %}
         </section>
     </main>

@@ -640,8 +640,7 @@ header h1 {
 }
 
 .picker-card-item {
-    background-color: #1a1824;
-    border: 1px solid #322d46;
+    background-color: #ffffff;
     border-radius: 8px;
     padding: 8px;
     text-align: center;
@@ -651,7 +650,6 @@ header h1 {
 
 .picker-card-item:hover {
     transform: translateY(-3px);
-    border-color: rgb(178, 90, 250);
 }
 
 .picker-card-item img {

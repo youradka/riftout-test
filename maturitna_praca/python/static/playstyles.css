@@ -114,7 +114,7 @@ header h1 {
 }
 
 .add-user-btn:hover {
-    background-color: rgb(60, 62, 192);
+    background-color: rgb(81, 26, 105);
     transform: scale(1.05);
 }
 
@@ -130,7 +130,7 @@ header h1 {
 }
 
 .profile-link:hover {
-    border-color: rgb(60, 62, 192);
+    border-color: rgb(81, 26, 105);
     transform: scale(1.05);
 }
 
@@ -266,7 +266,7 @@ footer {
 }
 
 .lobby-btn:hover {
-    background-color: rgb(60, 62, 192);
+    background-color: rgb(81, 26, 105);
 }
 
 .lobby-grid {
